@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>초간단 URL 단축 & QR 생성기</title>
+    <!-- Tailwind CSS (디자인을 쉽게 해주는 도구) 불러오기 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 내 커스텀 디자인 파일 연결 -->
+    <link rel="stylesheet" href="style.css">
+    <!-- 구글 폰트 (Roboto) -->
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- QR 코드 생성 도구 불러오기 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</head>
+<body class="bg-gray-50 flex items-center justify-center min-h-screen text-gray-800 font-roboto antialiased p-4">
+
+    <!-- 애플리케이션의 메인 박스 (유리 같은 효과 적용) -->
+    <div class="glass-card w-full max-w-lg rounded-2xl p-8 shadow-2xl">
+        
+        <!-- 중앙 상단 제목 영역 -->
+        <div class="text-center mb-8">
+            <h1 class="text-3xl font-bold text-blue-900 mb-2">단축 URL & QR 생성기</h1>
+            <p class="text-gray-500 text-sm">긴 주소를 짧게 줄이고, 스마트폰으로 찍을 수 있는 QR 코드도 한 번에 만드세요!</p>
+        </div>
+
+        <!-- 주소 입력란과 줄이기 버튼 구역 -->
+        <div class="space-y-4">
+            <div>
+                <label for="url-input" class="block text-sm font-medium text-gray-700 mb-1">긴 인터넷 주소를 붙여넣으세요</label>
+                <!-- 실제 주소 입력창 -->
+                <input type="url" id="url-input" placeholder="https://www.example.com/very/long/address" 
+                    class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-shadow outline-none shadow-sm text-gray-700">
+            </div>
+            
+            <!-- 주소 줄이기 동작 버튼 -->
+            <button id="shorten-btn" 
+                class="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-3 px-4 rounded-lg shadow-md transition-colors duration-200 flex justify-center items-center gap-2">
+                <!-- 아이콘 모양 (로켓) -->
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                </svg>
+                단축 & QR 만들기
+            </button>
+            <p id="error-message" class="text-red-500 text-sm text-center hidden mt-2"></p>
+        </div>
+
+        <!-- 결과물 표시 영역 (처음엔 숨겨둠) -->
+        <div id="result-box" class="mt-8 border-t border-gray-200 pt-8 hidden">
+            <h2 class="text-lg font-medium text-gray-800 mb-4 text-center">🎉 짜잔! 준비되었습니다</h2>
+            
+            <!-- 단축된 주소를 보여주고 복사하는 구역 -->
+            <div class="bg-gray-100 p-4 rounded-lg mb-6 flex items-center justify-between">
+                <a id="shortened-url" href="#" target="_blank" class="text-blue-600 font-medium truncate mr-4 hover:underline">여기에 짧은 줄이 나옵니다</a>
+                <button id="copy-btn" class="text-gray-500 hover:text-blue-600 transition-colors p-2 bg-white rounded shadow-sm flex items-center gap-1" title="클립보드에 복사하기">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
+                    </svg>
+                    <span class="text-xs font-semibold">복사</span>
+                </button>
+            </div>
+
+            <!-- QR 코드 그림판 구역 -->
+            <div class="flex flex-col items-center">
+                <div id="qrcode" class="bg-white p-3 rounded-xl shadow-sm mb-4"></div>
+                <!-- QR 코드 그림을 내 컴퓨터에 저장하는 버튼 -->
+                <button id="download-btn" class="text-sm border border-blue-600 text-blue-600 hover:bg-blue-50 font-medium py-2 px-4 rounded-lg transition-colors w-full flex justify-center items-center gap-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                    </svg>
+                    QR 코드 디자인 다운로드
+                </button>
+            </div>
+        </div>
+        
+        <!-- 처리중 임을 보여주는 로딩바 (처음엔 숨겨둠) -->
+         <div id="loading-spinner" class="mt-8 flex flex-col items-center justify-center hidden">
+            <svg class="animate-spin -ml-1 mr-3 h-8 w-8 text-blue-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+            </svg>
+            <p class="text-sm text-gray-500 mt-2">뚝딱뚝딱 만드는 중...</p>
+        </div>
+
+    </div>
+
+    <!-- 로직을 담당하는 내 자바스크립트 파일 연결 -->
+    <script src="script.js"></script>
+</body>
+</html>
